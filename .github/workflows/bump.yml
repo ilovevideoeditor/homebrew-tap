@@ -1,0 +1,38 @@
+name: bump
+
+on:
+  schedule:
+    - cron: "23 */12 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compare npm version with formula
+        id: check
+        run: |
+          LATEST=$(npm view ilovevideoeditor version)
+          CURRENT=$(sed -nE 's|.*ilovevideoeditor-([0-9.]+)\.tgz.*|\1|p' Formula/ilovevideoeditor.rb | head -1)
+          echo "latest=$LATEST" >> "$GITHUB_OUTPUT"
+          echo "current=$CURRENT" >> "$GITHUB_OUTPUT"
+          echo "npm: $LATEST, formula: $CURRENT"
+
+      - name: Update formula and push
+        if: steps.check.outputs.latest != steps.check.outputs.current
+        run: |
+          LATEST="${{ steps.check.outputs.latest }}"
+          URL="https://registry.npmjs.org/ilovevideoeditor/-/ilovevideoeditor-${LATEST}.tgz"
+          SHA=$(curl -fsSL "$URL" | sha256sum | awk '{print $1}')
+          sed -i -E "s|url \"https://registry.npmjs.org/ilovevideoeditor/-/ilovevideoeditor-[0-9.]+\.tgz\"|url \"$URL\"|" Formula/ilovevideoeditor.rb
+          sed -i -E "s|sha256 \"[0-9a-f]{64}\"|sha256 \"$SHA\"|" Formula/ilovevideoeditor.rb
+          grep -E "url|sha256" Formula/ilovevideoeditor.rb
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "chore: bump ilovevideoeditor to ${LATEST}"
+          git push

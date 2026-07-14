@@ -1,0 +1,27 @@
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  install:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-14, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install formula from local file
+        run: brew install --verbose --formula ./Formula/ilovevideoeditor.rb
+
+      - name: Run formula test
+        run: brew test ilovevideoeditor
+
+      - name: Smoke test
+        run: |
+          ilovevideoeditor version
+          ilovevideoeditor help
