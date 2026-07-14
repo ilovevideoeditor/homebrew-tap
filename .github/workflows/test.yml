@@ -15,11 +15,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install formula from local file
-        run: brew install --verbose --formula ./Formula/ilovevideoeditor.rb
+      - uses: Homebrew/actions/setup-homebrew@master
+
+      - name: Link workspace as local tap
+        run: |
+          TAP_DIR="$(brew --repository)/Library/Taps/ilovevideoeditor/homebrew-tap"
+          mkdir -p "$(dirname "$TAP_DIR")"
+          ln -sfn "$GITHUB_WORKSPACE" "$TAP_DIR"
+
+      - name: Install formula
+        run: brew install --verbose ilovevideoeditor/tap/ilovevideoeditor
 
       - name: Run formula test
-        run: brew test ilovevideoeditor
+        run: brew test ilovevideoeditor/tap/ilovevideoeditor
 
       - name: Smoke test
         run: |
