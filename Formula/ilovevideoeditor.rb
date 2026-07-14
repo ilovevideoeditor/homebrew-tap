@@ -10,7 +10,10 @@ class Ilovevideoeditor < Formula
   depends_on "node"
 
   def install
-    system "npm", "install", *Language::Node.std_npm_install_args(libexec)
+    # The package and its only registry dependency (@ilovevideoeditor/sdk-node) are
+    # both published first-party, so disable Homebrew's 1-day npm release cooldown —
+    # otherwise installs fail for 24h after every release.
+    system "npm", "install", *Language::Node.std_npm_install_args(libexec), "--min-release-age=0"
     bin.install_symlink Dir[libexec/"bin/*"]
   end
 
